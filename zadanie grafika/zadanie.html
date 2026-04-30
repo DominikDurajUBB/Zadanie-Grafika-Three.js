@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Karuzela Three.js</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="resources/OrbitControls.js"></script>
+<script>
+"use strict";
+var canvas, renderer, scene, camera;
+var controls;
+var animating = false;
+var carousel, earth;
+var earth; 
+function render() {
+    renderer.render(scene, camera);
+}
+function createWorld() {
+    renderer.setClearColor("black");
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(30, canvas.width/canvas.height, 0.1, 100);
+    camera.position.z = 30;
+    var light = new THREE.DirectionalLight(0xffffff, 1);
+    light.position.set(0,0,1);
+    camera.add(light);
+    scene.add(camera);
+    carousel = new THREE.Group();
+    createBase();
+    createRoof();
+    createPoles();
+    createEarth(); //
+    scene.add(carousel);
+}
+function createBase() {
+    var geometry = new THREE.CylinderGeometry(8, 8, 1, 32);
+    var material = new THREE.MeshPhongMaterial({ color: 0x8000ff });
+    var base = new THREE.Mesh(geometry, material);
+    base.position.y = -2;
+    carousel.add(base);
+}
+function createRoof() {
+    var geometry = new THREE.ConeGeometry(9, 4, 32);
+    var material = new THREE.MeshPhongMaterial({ color: 0x8000ff });
+    var roof = new THREE.Mesh(geometry, material);
+    roof.position.y = 4;
+    carousel.add(roof);
+}
+function createPoles() {
+    var geometry = new THREE.CylinderGeometry(0.2, 0.2, 6);
+    var material = new THREE.MeshPhongMaterial({ color: 0xffff00 });
+
+    for (let i = 0; i < 8; i++) {
+        let pole = new THREE.Mesh(geometry, material);
+
+        let angle = (i / 8) * Math.PI * 2;
+        pole.position.set(
+            6 * Math.cos(angle),
+            1,
+            6 * Math.sin(angle)
+        );
+        carousel.add(pole);
+    }
+}
+function createEarth() {
+    // 1. Ładowanie tekstury
+    var loader = new THREE.TextureLoader();
+    var earthTexture = loader.load('resources/ziemia.png', function() {
+        render(); 
+    });
+    var geometry = new THREE.SphereGeometry(3.8, 32, 32);
+    var material = new THREE.MeshPhongMaterial({ 
+        map: earthTexture 
+    });
+    earth = new THREE.Mesh(geometry, material);
+    earth.position.y = 1; 
+    carousel.add(earth);
+}
+function updateForFrame() {
+    carousel.rotation.y += 0.01;
+    if (earth) {
+        earth.rotation.y += 0.005;
+    }
+}
+function installOrbitControls() {
+    controls = new THREE.OrbitControls(camera, canvas);
+    controls.noPan = true;
+    controls.noZoom = true;
+
+    function move() {
+        controls.update();
+        if (!animating) render();
+    }
+
+    canvas.addEventListener("mousemove", move, false);
+}
+function doAnimateCheckbox() {
+    var run = document.getElementById("animateCheckbox").checked;
+    if (run != animating) {
+        animating = run;
+        if (animating) requestAnimationFrame(doFrame);
+    }
+}
+
+function doFrame() {
+    if (animating) {
+        updateForFrame();
+        render();
+        requestAnimationFrame(doFrame);
+    }
+}
+function init() {
+    try {
+        canvas = document.getElementById("glcanvas");
+        renderer = new THREE.WebGLRenderer({
+            canvas: canvas,
+            antialias: true
+        });
+    }
+    catch (e) {
+        document.getElementById("message").innerHTML =
+            "<b>Sorry, an error occurred:<br>" + e + "</b>";
+        return;
+    }
+    document.getElementById("animateCheckbox").checked = false;
+    document.getElementById("animateCheckbox").onchange = doAnimateCheckbox;
+    createWorld();
+    installOrbitControls();
+    render();
+}
+</script>
+</head>
+<body onload="init()">
+<h2>Karuzela Three.js</h2>
+<p id="message" style="color:red;"></p>
+<p>
+<label><input type="checkbox" id="animateCheckbox"> Animate</label>
+</p>
+<canvas width="1200" height="600" id="glcanvas"></canvas>
+</body>
+</html>
